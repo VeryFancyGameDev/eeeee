@@ -1,32 +1,39 @@
-<p align="center"><img src="https://raw.githubusercontent.com/titaniumnetwork-dev/Ultraviolet-Static/main/public/uv.png" height="200"></p>
+# Ashen Hollow
 
-<h1 align="center">Ultraviolet-App</h1>
+A third-person souls-like for Android, desktop and gamepad, built in **Godot 4.4**. Native app, no HTML.
 
-> [!CAUTION]
-> Please note that this project isn't really maintained anymore before making issues! It has been superseded by [Scramjet](https://github.com/MercuryWorkshop/scramjet). An example application setup can be found [here](https://github.com/MercuryWorkshop/Scramjet-App).
+## What's in it
+- **Combat:** light / heavy attacks with combos, rolling i-frames, stamina, blocking, lock-on, ash flasks, two weapons (longsword + shield, greatsword) swappable at any time, and weapon upgrades at the smith.
+- **Enemies:** four skeleton types (minion, warrior, rogue, caster) with different AI and attack animations, plus the two-phase **Hollow Warden** boss.
+- **Story and quests:** three NPCs with branching dialogue, a main quest (*The Dying Flame*) with a choice of endings, two side quests (*The Smith's Hammer*, *Rest for the Restless*), a quest log and tracker.
+- **Souls-like systems:** bonfires (rest, level up, save), souls dropped as a recoverable stain on death, fog gate, autosave.
+- **Controls:** keyboard + mouse, gamepad (Xbox layout), and Android touch controls. Prompts switch automatically.
 
-The deployable all-in-one bundle for [Ultraviolet](https://github.com/titaniumnetwork-dev/Ultraviolet), a highly sophisticated proxy used for evading internet censorship or accessing websites in a controlled sandbox using the power of service-workers and more!
+## Controls
+| Action | Keyboard / Mouse | Gamepad | Touch |
+|---|---|---|---|
+| Move / look | WASD / mouse | Left / right stick | Left side / drag right side |
+| Light attack | J or LMB | RB | ATK |
+| Heavy attack | K or RMB | RT | HVY |
+| Roll | Space | B | ROLL |
+| Block | Q or Shift | LB | BLK |
+| Lock-on | Tab | R3 | LOCK |
+| Ash flask | R | X | FLASK |
+| Swap weapon | C | Y | SWAP |
+| Interact | E | A | USE |
+| Quest log / pause | L / Esc | Back / Start | II |
 
-## Deployment
+## Getting the APK
+Every push to `main` runs `.github/workflows/build-apk.yml`, which smoke-tests the game headlessly, exports a debug-signed arm64 APK, and publishes it to the **`latest`** release. Open that release on your phone, download `AshenHollow.apk` and sideload it. You can also run the workflow by hand from the Actions tab.
 
-[![Run on Replit](https://binbashbanana.github.io/deploy-buttons/buttons/remade/replit.svg)](https://github.com/titaniumnetwork-dev/Ultraviolet-App/wiki/Run-on-Replit)
-[![Deploy on Railway](https://binbashbanana.github.io/deploy-buttons/buttons/remade/railway.svg)](https://github.com/titaniumnetwork-dev/Ultraviolet-App/wiki/Deploy-on-Railway)
-[![Remix on Glitch](https://binbashbanana.github.io/deploy-buttons/buttons/remade/glitch.svg)](https://github.com/titaniumnetwork-dev/Ultraviolet-App/wiki/Remix-on-Glitch)
-[![Deploy to Koyeb](https://binbashbanana.github.io/deploy-buttons/buttons/remade/koyeb.svg)](https://github.com/titaniumnetwork-dev/Ultraviolet-App/wiki/Deploy-to-Koyeb)
+To build locally: install Godot 4.4.1 with Android export templates, set up the Android SDK (Editor Settings -> Export -> Android), then **Project -> Export -> Android**.
 
-If you are deploying to an alternative service or to a server, refer to [Deploy via terminal](https://github.com/titaniumnetwork-dev/Ultraviolet-App/wiki/Deploy-via-terminal).
+## Tests
+`godot --headless --path . res://tests/smoke.tscn` boots the game and plays through movement, combat, dialogue, quests, death/stain, bonfire, boss and endings.
 
-Additional information such as [customizing your frontend](https://github.com/titaniumnetwork-dev/Ultraviolet-App/wiki/Customizing-your-frontend) can be found on the [wiki](https://github.com/titaniumnetwork-dev/Ultraviolet-App/wiki).
+## Credits (all CC0 unless noted)
+- Characters, animations, dungeon pieces and weapons: **KayKit** by Kay Lousberg ([Adventurers](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0), [Skeletons](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0), [Dungeon Remastered](https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0)).
+- Sound effects: **Kenney** Impact Sounds and RPG Audio.
+- Font: **Cinzel** (SIL Open Font License, see `assets/licenses`).
 
-Support and updates can be found in our [Discord Server](discord.gg/unblock).
-
-> [!IMPORTANT]  
-> Until deployed on a domain with a valid SSL certificate, Firefox will not be able to load the site. Use chromium for testing on localhost
-
-### HTTP Transport
-
-The example uses [EpoxyTransport](https://github.com/MercuryWorkshop/EpoxyTransport) to fetch proxied data encrypted.
-
-You may also want to use [CurlTransport](https://github.com/MercuryWorkshop/CurlTransport), a different way of fetching encrypted data, or [Bare-Client](https://github.com/MercuryWorkshop/Bare-as-module3), the legacy (unencrypted!) transport.
-
-See the [bare-mux](https://github.com/MercuryWorkshop/bare-mux) documentation for more information.
+The repository previously held an old Ultraviolet proxy fork; that code is still in the git history.

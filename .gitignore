@@ -1,1 +1,8 @@
-node_modules
+.godot/
+build/
+*.apk
+*.aab
+*.keystore
+android/
+.mono/
+export_credentials.cfg

@@ -71,6 +71,9 @@ func _ready() -> void:
 	# second light attack uses the combo chain
 	await press("light_attack")
 	await frames(60)
+	var t1 := Time.get_ticks_msec()
+	while p.state != p.S.FREE and Time.get_ticks_msec() - t1 < 8000:
+		await frames(5)
 	# block
 	Input.action_press("block")
 	await frames(10)

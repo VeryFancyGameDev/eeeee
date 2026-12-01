@@ -14,6 +14,8 @@ const PostFx = preload("res://scripts/post_fx.gd")
 const Models = preload("res://scripts/models.gd")
 const Story = preload("res://scripts/story.gd")
 const UI = preload("res://scripts/ui_style.gd")
+const Systems = preload("res://scripts/systems.gd")
+const CutsceneS = preload("res://scripts/cutscene.gd")
 
 const SPAWNS := {
 	"village": {"pos": Vector3(2.0, 0.1, 10.5), "yaw": PI},
@@ -46,6 +48,7 @@ var stain_it: Node3D
 var chest_nodes: Dictionary = {}
 var title_t: float = 0.0
 var boss_fight: bool = false
+var systems: Node
 var _died_handled: bool = false
 
 func _ready() -> void:
@@ -69,6 +72,11 @@ func _ready() -> void:
 	menu_layer.layer = 40
 	menu_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(menu_layer)
+	systems = Systems.new()
+	add_child(systems)
+	systems.setup(self)
+	player.systems = systems
+	player.fp_changed.connect(hud.set_fp)
 	player.hp_changed.connect(_on_hp)
 	player.stamina_changed.connect(hud.set_stamina)
 	player.prompt_changed.connect(hud.set_prompt)
@@ -78,6 +86,7 @@ func _ready() -> void:
 	GameState.ending_chosen.connect(_on_ending)
 	Inputs.device_changed.connect(func(_g): hud.update_estus())
 	_spawn_world_entities()
+	systems.spawn_gatherables()
 	_show_title()
 
 # ----------------------------------------------------------- environment
@@ -485,11 +494,21 @@ func _start_game(load_save: bool) -> void:
 	if not GameState.flag("intro_done"):
 		GameState.set_flag("intro_done")
 		player.set_busy(true)
-		dialogue.start_lines(Story.INTRO)
 		_pending_after_dialogue = "intro"
+		_play_intro()
 	_update_estus_hint()
 
 var _pending_after_dialogue: String = ""
+
+func _play_intro() -> void:
+	await CutsceneS.play(self, [
+		{"from": Vector3(-16, 11, 27), "to": Vector3(8, 7, 19), "look": Vector3(2, 1, 8), "look_to": Vector3(2, 2.5, 6), "dur": 5.5, "fov": 58.0, "fov_to": 50.0,
+		 "who": "Ashen Hollow", "text": "The age of embers is ending. Only one flame still burns."},
+		{"from": Vector3(7.5, 2.6, 14), "to": Vector3(4.2, 1.9, 11.0), "look": Vector3(2, 1.3, 8.2), "dur": 4.0, "fov": 50.0, "fov_to": 42.0,
+		 "who": "", "text": "You wake beside the bonfire, remembering nothing but its warmth."},
+	])
+	if playing:
+		dialogue.start_lines(Story.INTRO)
 
 func _update_estus_hint() -> void:
 	if not GameState.flag("hint_shown"):
@@ -547,17 +566,33 @@ func _on_enemy_died(e: Node3D) -> void:
 		Sfx.play("bell", 2.0)
 		crest_node.visible = true
 		crest_it.enabled = true
-		get_tree().create_timer(2.6).timeout.connect(func():
-			if playing and not player.state == player.S.DEAD:
-				player.set_busy(true)
-				dialogue.start("boss_dead")
-				_pending_after_dialogue = "boss_dead")
 		GameState.save_game()
+		Engine.time_scale = 0.35
+		get_tree().create_timer(1.3, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
+		await CutsceneS.play(self, [
+			{"from": e.global_position + Vector3(0, 2.5, 7), "look": e.global_position + Vector3(0, 1.2, 0), "dur": 3.6, "fov": 50.0,
+			 "orbit": {"center": e.global_position, "r": 7.0, "h": 2.4, "a0": 0.2, "a1": 2.2, "look_h": 1.2},
+			 "who": "Hollow Warden felled", "text": "The Warden's vigil ends. Something warm stirs in the ash."},
+		])
+		if playing and player.state != player.S.DEAD:
+			player.set_busy(true)
+			dialogue.start("boss_dead")
+			_pending_after_dialogue = "boss_dead"
 
 func _on_boss_woke() -> void:
 	boss_fight = true
-	hud.show_boss(boss.cfg["name"], boss.hp, boss.max_hp)
 	level.seal_fog(true)
+	player.set_busy(true)
+	var b: Vector3 = boss.global_position
+	await CutsceneS.play(self, [
+		{"from": Vector3(b.x, 3.6, b.z + 9.0), "to": Vector3(b.x, 2.5, b.z + 4.5), "look": b + Vector3(0, 2.6, 0), "dur": 2.4, "fov": 52.0, "fov_to": 38.0,
+		 "who": "Ser Aldric Vael", "text": "The Hollow Warden"},
+		{"from": b + Vector3(-5.5, 1.0, 4.5), "to": b + Vector3(0.8, 1.6, 5.2), "look": b + Vector3(0, 3.4, 0), "dur": 1.8, "fov": 46.0, "fov_to": 52.0,
+		 "who": "", "text": ""},
+	])
+	if playing and player.state == player.S.BUSY and not dialogue.is_open() and not menu_open:
+		player.set_busy(false)
+	hud.show_boss(boss.cfg["name"], boss.hp, boss.max_hp)
 
 func _on_boss_hp(cur: float, mx: float) -> void:
 	hud.set_boss_hp(cur, mx)
@@ -624,7 +659,12 @@ func _on_gate_unlocked() -> void:
 func _on_ending(which: String) -> void:
 	GameState.quest_finish("flame")
 	GameState.save_game()
-	await get_tree().create_timer(2.5).timeout
+	player.set_busy(true)
+	await CutsceneS.play(self, [
+		{"from": player.global_position + Vector3(2.5, 1.6, 4.0), "to": player.global_position + Vector3(8, 16, 16), "look": player.global_position + Vector3(0, 1.4, 0),
+		 "look_to": player.global_position + Vector3(0, 5, -4), "dur": 6.5, "fov": 48.0, "fov_to": 62.0,
+		 "who": "Ashen Hollow", "text": "Every choice leaves its ember."},
+	])
 	_show_epilogue(which)
 
 func _show_epilogue(which: String) -> void:
@@ -675,6 +715,9 @@ func _show_epilogue(which: String) -> void:
 	t.tween_callback(b.grab_focus)
 
 # ----------------------------------------------------- interactions
+func gather(it: Node3D, id: String) -> void:
+	systems.gather(it, id)
+
 func talk_to(_it: Node3D, npc_id: String) -> void:
 	var first: String = Story.entry(npc_id, GameState)
 	if first == "":
@@ -727,6 +770,7 @@ func use_bonfire(it: Node3D) -> void:
 		Sfx.play("bell", 0.0)
 		hud.show_banner("BONFIRE LIT", UI.GOLD, 1.4)
 	GameState.bonfire = id
+	systems.reset_gatherables()
 	player.heal_full()
 	GameState.stats_changed.emit()
 	_reset_enemies()
@@ -736,6 +780,7 @@ func use_bonfire(it: Node3D) -> void:
 func _open_bonfire_menu() -> void:
 	_open_menu("Bonfire", [
 		{"text": "Level Up", "call": _open_level_menu},
+		{"text": "Kitchen  (cook, fuse, eat)", "call": systems.open_kitchen},
 		{"text": "Quest Log", "call": _open_quest_log},
 		{"text": "Leave", "call": _close_menu},
 	], "Rested. Flasks restored.  Progress saved.")
@@ -863,6 +908,10 @@ func _open_pause_menu() -> void:
 	])
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F11:
+		var fs: bool = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if fs else DisplayServer.WINDOW_MODE_FULLSCREEN)
+		return
 	if not playing or in_title:
 		return
 	if event.is_action_pressed("pause") and not dialogue.is_open():

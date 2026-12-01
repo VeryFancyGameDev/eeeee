@@ -26,7 +26,10 @@ func _ready() -> void:
 	_action("interact", [KEY_E], [JOY_BUTTON_A], [])
 	_action("use_item", [KEY_R], [JOY_BUTTON_X], [])
 	_action("lock_on", [KEY_TAB], [JOY_BUTTON_RIGHT_STICK], [MOUSE_BUTTON_MIDDLE])
-	_action("swap_weapon", [KEY_C], [JOY_BUTTON_Y], [])
+	_action("eat", [KEY_C], [JOY_BUTTON_Y], [])
+	_action("skill", [KEY_F], [JOY_BUTTON_LEFT_STICK], [])
+	_axis_btn("skill", JOY_AXIS_TRIGGER_LEFT)
+	_action("stasis", [KEY_G], [JOY_BUTTON_DPAD_UP], [])
 	_action("pause", [KEY_ESCAPE], [JOY_BUTTON_START], [])
 	_action("quest_log", [KEY_L], [JOY_BUTTON_BACK], [])
 	for a in ["move_left", "move_right", "move_forward", "move_back", "cam_left", "cam_right", "cam_up", "cam_down"]:
@@ -87,7 +90,9 @@ func prompt(action: String) -> String:
 			"interact": return "A"
 			"roll": return "B"
 			"use_item": return "X"
-			"swap_weapon": return "Y"
+			"eat": return "Y"
+			"skill": return "LT"
+			"stasis": return "D-Pad Up"
 			"light_attack": return "RB"
 			"heavy_attack": return "RT"
 			"block": return "LB"
@@ -99,7 +104,9 @@ func prompt(action: String) -> String:
 		"interact": return "E"
 		"roll": return "Space"
 		"use_item": return "R"
-		"swap_weapon": return "C"
+		"eat": return "C"
+		"skill": return "F"
+		"stasis": return "G"
 		"light_attack": return "LMB"
 		"heavy_attack": return "RMB"
 		"block": return "Q"

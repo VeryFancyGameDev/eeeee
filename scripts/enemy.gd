@@ -91,6 +91,11 @@ var _current: String = ""
 var _chain: int = 0
 var _eyes_mat: StandardMaterial3D
 var _collision: CollisionShape3D
+var frozen_t: float = 0.0
+var _store: float = 0.0
+var burn_t: float = 0.0
+var _burn_tick: float = 0.0
+var _ice_mat: StandardMaterial3D
 
 func setup(t: String, dormant: bool) -> void:
 	type_name = t
@@ -155,6 +160,13 @@ func _tint_boss() -> void:
 	add_child(l)
 
 func _reset_state() -> void:
+	frozen_t = 0.0
+	burn_t = 0.0
+	_store = 0.0
+	if anim:
+		anim.speed_scale = 1.0
+	for m in _mesh_list:
+		m.material_overlay = null
 	dead = false
 	hp = max_hp
 	phase2 = false
@@ -222,7 +234,7 @@ func wake() -> void:
 	state = S.AWAKEN
 	_timer = 0.0
 	if is_boss:
-		_len = 1.6
+		_len = 4.6
 		_play("Yell", 0.2, 1.0, true)
 		boss_woke.emit()
 		return
@@ -235,8 +247,22 @@ func wake() -> void:
 func take_hit(dmg: float, attacker: Node3D, poise_dmg: float) -> void:
 	if dead:
 		return
+	if frozen_t > 0.0:
+		_store += dmg
+		Sfx.play_at("hit", global_position, 0.0)
+		Models.spark(get_tree().current_scene, global_position + Vector3(0, 1.1 * cfg["scale"], 0), Color(0.6, 0.85, 1.0), 10, 3.0)
+		return
 	if state == S.DORMANT:
 		wake()
+	if attacker and attacker.has_method("add_fp"):
+		var to_att: Vector3 = attacker.global_position - global_position
+		to_att.y = 0.0
+		if state == S.STAGGER or (is_boss and _poise <= 0.0 and state == S.RECOVER):
+			dmg *= 1.7 if is_boss else 2.3
+			GameState.toast.emit("Critical hit")
+		elif to_att.length() > 0.1 and forward().dot(to_att.normalized()) < -0.35:
+			dmg *= 1.5
+			GameState.toast.emit("Backstab")
 	hp -= dmg
 	Sfx.play_at("hit", global_position, 2.0)
 	Models.spark(get_tree().current_scene, global_position + Vector3(0, 1.1 * cfg["scale"], 0), Color(1, 0.8, 0.5), 16, 4.5)
@@ -266,6 +292,40 @@ func take_hit(dmg: float, attacker: Node3D, poise_dmg: float) -> void:
 		_play("Impact", 0.05, 1.0, true)
 		velocity = -forward() * 2.0
 
+func freeze(t: float) -> void:
+	if dead or state == S.DORMANT:
+		return
+	frozen_t = t
+	_store = 0.0
+	if anim:
+		anim.speed_scale = 0.0
+	if _ice_mat == null:
+		_ice_mat = StandardMaterial3D.new()
+		_ice_mat.albedo_color = Color(0.5, 0.8, 1.0, 0.35)
+		_ice_mat.emission_enabled = true
+		_ice_mat.emission = Color(0.3, 0.6, 1.0)
+		_ice_mat.emission_energy_multiplier = 1.4
+		_ice_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for m in _mesh_list:
+		m.material_overlay = _ice_mat
+
+func _unfreeze() -> void:
+	frozen_t = 0.0
+	if anim:
+		anim.speed_scale = 1.0
+	for m in _mesh_list:
+		m.material_overlay = null
+	if _store > 0.0 and not dead:
+		var burst: float = _store * 1.5
+		_store = 0.0
+		Sfx.play_at("boom", global_position, 2.0)
+		Models.spark(get_tree().current_scene, global_position + Vector3(0, 1.2, 0), Color(0.6, 0.85, 1.0), 40, 6.0)
+		var pl = get_tree().get_first_node_in_group("player")
+		take_hit(burst, pl if pl else null, 8.0)
+
+func ignite(t: float) -> void:
+	burn_t = t
+
 func _enter_phase2() -> void:
 	phase2 = true
 	if _eyes_mat:
@@ -288,6 +348,7 @@ func _die() -> void:
 	velocity = Vector3.ZERO
 	_play("Death" if is_boss or randf() < 0.5 else "Death2", 0.05, 1.0, true)
 	GameState.add_souls(cfg["souls"])
+	GameState.roll_drops(type_name)
 	Sfx.play("coins", -2.0)
 	Models.hit_flash(_mesh_list, 0.0)
 	GameState.on_enemy_killed(is_boss)
@@ -363,6 +424,26 @@ func _physics_process(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		move_and_slide()
 		return
+	if frozen_t > 0.0:
+		frozen_t -= delta
+		velocity.x = 0.0
+		velocity.z = 0.0
+		move_and_slide()
+		if frozen_t <= 0.0:
+			_unfreeze()
+		return
+	if burn_t > 0.0 and not dead:
+		burn_t -= delta
+		_burn_tick -= delta
+		if _burn_tick <= 0.0:
+			_burn_tick = 0.5
+			hp -= 5.0 + max_hp * 0.01
+			Models.spark(get_tree().current_scene, global_position + Vector3(0, 1.0, 0), Color(1, 0.5, 0.15), 6, 2.0)
+			if is_boss:
+				boss_hp_changed.emit(maxf(hp, 0.0), max_hp)
+			if hp <= 0.0:
+				_die()
+				return
 	var ph: bool = player.state == player.S.DEAD
 	match state:
 		S.DORMANT: _st_dormant()

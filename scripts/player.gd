@@ -5,6 +5,7 @@ extends CharacterBody3D
 signal hp_changed(cur: float, max_hp: float)
 signal stamina_changed(cur: float, max_stamina: float)
 signal died
+signal fp_changed(cur: float, max_fp: float)
 signal prompt_changed(text: String)
 
 const Models = preload("res://scripts/models.gd")
@@ -18,6 +19,10 @@ const LOOPS := ["Idle", "Walk", "Run", "BlockIdle", "Strafe"]
 var state: int = S.FREE
 var hp: float = 100.0
 var stamina: float = 100.0
+var fp: float = 60.0
+var systems: Node
+var flurry_t: float = 0.0
+var _skill: bool = false
 var model: Node3D
 var anim: AnimationPlayer
 var cam_rig: Node3D
@@ -83,9 +88,11 @@ func refresh_stats(full: bool) -> void:
 	if full:
 		hp = GameState.max_hp()
 		stamina = GameState.max_stamina()
+		fp = GameState.fp_max()
 	hp = minf(hp, GameState.max_hp())
 	hp_changed.emit(hp, GameState.max_hp())
 	stamina_changed.emit(stamina, GameState.max_stamina())
+	fp_changed.emit(fp, GameState.fp_max())
 
 func _apply_weapon() -> void:
 	pass  # the Paladin model carries its own sword and shield
@@ -150,11 +157,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_buffer_action("item")
 	elif event.is_action_pressed("lock_on"):
 		_toggle_lock()
-	elif event.is_action_pressed("swap_weapon") and state == S.FREE:
-		GameState.weapon_idx = (GameState.weapon_idx + 1) % GameState.WEAPONS.size()
-		_apply_weapon()
-		Sfx.play("latch", -4.0)
-		GameState.toast.emit("Equipped: " + GameState.weapon()["name"])
+	elif event.is_action_pressed("eat") and state == S.FREE:
+		systems.quick_eat()
+	elif event.is_action_pressed("skill"):
+		_buffer_action("skill")
+	elif event.is_action_pressed("stasis") and (state == S.FREE or state == S.ATTACK):
+		systems.try_stasis(self)
 	elif event.is_action_pressed("interact") and _interact_target and state == S.FREE:
 		_interact_target.interact(self)
 
@@ -197,6 +205,8 @@ func _start_attack(heavy: bool) -> void:
 		return
 	var w: Dictionary = GameState.weapon()
 	var cost: float = w["stam"] * (1.7 if heavy else 1.0)
+	if flurry_t > 0.0:
+		cost = 0.0
 	stamina = maxf(0.0, stamina - cost)
 	_stam_delay = 1.0
 	var name: String
@@ -208,11 +218,13 @@ func _start_attack(heavy: bool) -> void:
 		var lights: Array = w["light"]
 		name = lights[_combo % lights.size()]
 		mult = 1.0 + 0.12 * _combo
+	if flurry_t > 0.0:
+		mult *= 1.6
 	_attack = {"anim": name, "mult": mult, "heavy": heavy}
 	state = S.ATTACK
 	_timer = 0.0
 	_hit_done = false
-	var speed: float = w["speed"] * (0.85 if heavy else 1.0)
+	var speed: float = w["speed"] * (0.85 if heavy else 1.0) * (1.8 if flurry_t > 0.0 else 1.0)
 	_len = _anim_len(name) / speed
 	_play(name, 0.06, speed, true)
 	var dir: Vector3 = _input_dir()
@@ -229,7 +241,9 @@ func _do_attack_hit() -> void:
 	var w: Dictionary = GameState.weapon()
 	var dmg: float = w["dmg"] * _attack["mult"] * GameState.damage_mult()
 	var reach: float = w["reach"] + (0.4 if _attack["heavy"] else 0.0)
-	var arc: float = deg_to_rad(180.0) if _attack["anim"].ends_with("Spin") else deg_to_rad(75.0)
+	var arc: float = deg_to_rad(180.0) if (_attack["anim"].ends_with("Spin") or _attack.get("skill", false)) else deg_to_rad(75.0)
+	if _attack.get("skill", false):
+		reach += 1.0
 	var landed: bool = false
 	for e in _enemies():
 		if e.dead:
@@ -241,10 +255,43 @@ func _do_attack_hit() -> void:
 			continue
 		if d > 0.3 and acos(clampf(forward().dot(to / d), -1.0, 1.0)) > arc:
 			continue
-		e.take_hit(dmg, self, w["poise"] * (1.6 if _attack["heavy"] else 1.0))
+		e.take_hit(dmg, self, w["poise"] * (1.6 if _attack["heavy"] else 1.0) * (3.0 if _attack.get("skill", false) else 1.0))
+		systems.on_hit_landed(e)
 		landed = true
+	if landed:
+		add_fp(8.0 if _attack.get("skill", false) else 4.0)
 	if landed and cam_rig:
 		cam_rig.add_shake(0.04 if _attack["heavy"] else 0.02)
+
+func add_fp(n: float) -> void:
+	fp = clampf(fp + n, 0.0, GameState.fp_max())
+	fp_changed.emit(fp, GameState.fp_max())
+
+## Ash of War: a leaping, wide, poise-breaking cleave (costs FP).
+func _start_skill() -> void:
+	var cost: float = 25.0
+	if fp < cost:
+		GameState.toast.emit("Not enough FP")
+		return
+	fp -= cost
+	fp_changed.emit(fp, GameState.fp_max())
+	var w: Dictionary = GameState.weapon()
+	_attack = {"anim": "Heavy", "mult": 2.6, "heavy": true, "skill": true}
+	state = S.ATTACK
+	_timer = 0.0
+	_hit_done = false
+	var speed: float = 1.15
+	_len = _anim_len("Heavy") / speed
+	_play("Heavy", 0.05, speed, true)
+	var dir: Vector3 = _input_dir()
+	if lock_target and is_instance_valid(lock_target):
+		dir = lock_target.global_position - global_position
+		dir.y = 0.0
+	_snap_face(dir.normalized() if dir.length() > 0.01 else forward())
+	velocity.x = forward().x * 9.0
+	velocity.z = forward().z * 9.0
+	Sfx.play("swing_heavy", 0.0)
+	Models.spark(get_tree().current_scene, global_position + Vector3(0, 0.3, 0), Color(1.0, 0.8, 0.4), 24, 3.0)
 
 func _start_roll() -> void:
 	if stamina <= 0.5:
@@ -275,6 +322,8 @@ func hurt(amount: float, from: Vector3, can_block: bool = true) -> bool:
 	if state == S.DEAD or state == S.BUSY:
 		return false
 	if state == S.ROLL and _timer > 0.04 and _timer < 0.42:
+		if _timer < 0.30 and flurry_t <= 0.0 and (from - global_position).length() < 3.6:
+			_flurry_rush()
 		return false
 	if _invuln > 0.0:
 		return false
@@ -297,6 +346,7 @@ func hurt(amount: float, from: Vector3, can_block: bool = true) -> bool:
 		_check_dead()
 		hp_changed.emit(hp, GameState.max_hp())
 		return true
+	amount /= GameState.buff_mult("def")
 	hp -= amount
 	_invuln = 0.35
 	Sfx.play("hurt", 0.0)
@@ -308,6 +358,17 @@ func hurt(amount: float, from: Vector3, can_block: bool = true) -> bool:
 	if not _check_dead():
 		_stagger(0.5)
 	return true
+
+## BotW-style perfect dodge: time slows and the next strikes land faster and harder.
+func _flurry_rush() -> void:
+	flurry_t = 3.0
+	Engine.time_scale = 0.3
+	get_tree().create_timer(0.55, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
+	Sfx.play("bell", -2.0)
+	GameState.toast.emit("Flurry Rush!")
+	if cam_rig:
+		cam_rig.add_shake(0.03)
+	add_fp(15.0)
 
 func _check_dead() -> bool:
 	if hp <= 0.0 and state != S.DEAD:
@@ -356,6 +417,8 @@ func heal_full() -> void:
 	hp = GameState.max_hp()
 	stamina = GameState.max_stamina()
 	GameState.estus = GameState.estus_max
+	fp = GameState.fp_max()
+	fp_changed.emit(fp, GameState.fp_max())
 	hp_changed.emit(hp, GameState.max_hp())
 	stamina_changed.emit(stamina, GameState.max_stamina())
 
@@ -390,11 +453,16 @@ func _physics_process(delta: float) -> void:
 	_scan_interactables()
 
 func _regen(delta: float) -> void:
+	if flurry_t > 0.0:
+		flurry_t -= delta
+	if fp < GameState.fp_max():
+		fp = minf(GameState.fp_max(), fp + 0.6 * GameState.buff_mult("fp") * delta)
+		fp_changed.emit(fp, GameState.fp_max())
 	var before: float = stamina
 	if _stam_delay > 0.0:
 		_stam_delay -= delta
 	elif not blocking:
-		stamina = minf(GameState.max_stamina(), stamina + 34.0 * delta)
+		stamina = minf(GameState.max_stamina(), stamina + 34.0 * GameState.buff_mult("stam") * delta)
 	elif blocking:
 		stamina = minf(GameState.max_stamina(), stamina + 10.0 * delta)
 	if absf(stamina - before) > 0.01:
@@ -411,6 +479,7 @@ func _consume_buffer() -> bool:
 		"heavy": _start_attack(true)
 		"roll": _start_roll()
 		"item": _start_item()
+		"skill": _start_skill()
 	return state != S.FREE
 
 func _state_free(delta: float) -> void:

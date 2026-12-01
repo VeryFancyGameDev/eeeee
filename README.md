@@ -50,3 +50,11 @@ Ivet1/Souls-like, WSSSDC/DungeonSouls, S-N-D-R/UnityMixamoLibrary) and retargete
 `tools/retarget.gd` (output in `assets/real/lib`). **Mixamo assets are © Adobe and licensed for use in games, not
 redistribution as standalone assets** — replace them before commercial release. Stone surfaces use ambientCG PBR
 textures (CC0) triplanar-mapped over the KayKit dungeon geometry (CC0).
+
+## v3: PC build, cutscenes and new mechanics
+
+- **PC:** `AshenHollow-Windows.zip` / `AshenHollow-Linux.zip` in the Releases page (keyboard + mouse or any gamepad; F11 toggles fullscreen).
+- **Cutscenes:** letterboxed camera sequences for the intro, the Warden's awakening, his defeat and the ending (hold E / A to skip).
+- **Elden Ring-style:** FP + Ash of War leap (F / LT), critical hits on staggered foes, backstabs, poise-breaking.
+- **Genshin-style:** gather herbs, mushrooms and peppers, collect drops, cook dishes at a bonfire with a timing mini-game (perfect = two servings), eat on the go with C / Y.
+- **BotW / TotK-style:** Stasis (G / D-Pad Up) freezes a foe and stores your hits for a burst; Fuse materials onto your sword; Flurry Rush (perfect dodge) slows time for fast, free combos.

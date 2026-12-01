@@ -30,6 +30,75 @@ var cleanse_kills: int = 0
 var stain: Dictionary = {}   # {"souls": int, "pos": [x, y, z]}
 var in_dialogue: bool = false
 var ending: String = ""
+var items: Dictionary = {}   # ingredient / dish id -> count
+var buffs: Dictionary = {}   # id -> {"v": float, "t": seconds left}
+var fuse: Dictionary = {}    # {"id": String, "hits": int}
+
+const ING := {
+	"herb": "Ashbloom Herb", "mushroom": "Grave Cap", "meat": "Hollow Meat",
+	"pepper": "Ember Pepper", "bone": "Hollow Bone", "shard": "Knight's Shard",
+}
+## TotK-style fusing: bolt a material onto the sword for a number of hits.
+const FUSES := {
+	"bone": {"mult": 1.25, "hits": 18, "desc": "+25% damage"},
+	"shard": {"mult": 1.45, "hits": 14, "desc": "+45% damage"},
+	"pepper": {"mult": 1.35, "hits": 16, "desc": "+35% damage, ignites foes"},
+}
+## Genshin-style recipes (cooked at a bonfire with a timing mini-game).
+const RECIPES := [
+	{"id": "broth", "name": "Herb Broth", "req": {"herb": 2}, "heal": 0.35, "buffs": {"regen": [4.0, 30.0]},
+	 "desc": "Heals 35% HP now and mends you over 30s."},
+	{"id": "skewer", "name": "Mushroom Skewer", "req": {"mushroom": 2, "meat": 1}, "heal": 0.10, "buffs": {"stam": [1.6, 120.0]},
+	 "desc": "Stamina recovers 60% faster for 2 min."},
+	{"id": "roast", "name": "Ember Roast", "req": {"meat": 1, "pepper": 1}, "heal": 0.15, "buffs": {"atk": [1.25, 120.0]},
+	 "desc": "+25% damage for 2 min."},
+	{"id": "tea", "name": "Sorcerer's Tea", "req": {"herb": 1, "mushroom": 1}, "fp": 1.0, "buffs": {"fp": [2.0, 120.0]},
+	 "desc": "Refills FP. FP recovers twice as fast for 2 min."},
+	{"id": "feast", "name": "Warden's Feast", "req": {"meat": 2, "pepper": 1, "herb": 1}, "heal": 0.6, "buffs": {"atk": [1.15, 180.0], "def": [1.3, 180.0]},
+	 "desc": "Heals 60%. +15% damage and 30% sturdier for 3 min."},
+]
+const DROPS := {
+	"minion": [["mushroom", 0.30], ["meat", 0.30], ["bone", 0.25]],
+	"rogue": [["meat", 0.45], ["pepper", 0.25], ["bone", 0.2]],
+	"warrior": [["shard", 0.5], ["meat", 0.5], ["pepper", 0.3]],
+	"mage": [["herb", 0.55], ["mushroom", 0.4]],
+	"boss": [["shard", 1.0], ["pepper", 1.0], ["meat", 1.0]],
+}
+
+func item_count(id: String) -> int:
+	return int(items.get(id, 0))
+
+func add_item(id: String, n: int = 1) -> void:
+	items[id] = item_count(id) + n
+
+func take_item(id: String, n: int = 1) -> bool:
+	if item_count(id) < n:
+		return false
+	items[id] = item_count(id) - n
+	return true
+
+func item_name(id: String) -> String:
+	if ING.has(id):
+		return ING[id]
+	for r in RECIPES:
+		if "dish_" + r["id"] == id:
+			return r["name"]
+	return "Charred Mess" if id == "dish_mess" else id
+
+func roll_drops(type: String) -> void:
+	for d in DROPS.get(type, []):
+		if randf() < float(d[1]):
+			add_item(d[0])
+			toast.emit("Obtained " + ING[d[0]])
+
+func buff_mult(k: String) -> float:
+	return float(buffs[k]["v"]) if buffs.has(k) else 1.0
+
+func fuse_mult() -> float:
+	return float(FUSES[fuse["id"]]["mult"]) if not fuse.is_empty() else 1.0
+
+func fp_max() -> float:
+	return 60.0 + (level - 1) * 4.0
 
 func new_game() -> void:
 	souls = 0
@@ -44,6 +113,9 @@ func new_game() -> void:
 	cleanse_kills = 0
 	stain = {}
 	ending = ""
+	items = {}
+	buffs = {}
+	fuse = {}
 	in_dialogue = false
 
 # ---- derived stats ---------------------------------------------------------
@@ -54,7 +126,7 @@ func max_stamina() -> float:
 	return 100.0 + (level - 1) * 3.0
 
 func damage_mult() -> float:
-	return 1.0 + (level - 1) * 0.05 + weapon_level * 0.15
+	return (1.0 + (level - 1) * 0.05 + weapon_level * 0.15) * buff_mult("atk") * fuse_mult()
 
 func level_cost() -> int:
 	return int(70.0 * pow(float(level), 1.35))
@@ -219,7 +291,7 @@ func save_game() -> void:
 	var data := {
 		"souls": souls, "level": level, "estus_max": estus_max, "estus": estus,
 		"weapon_level": weapon_level, "weapon_idx": weapon_idx, "bonfire": bonfire,
-		"flags": flags, "quests": quests, "cleanse_kills": cleanse_kills, "stain": stain, "ending": ending,
+		"flags": flags, "quests": quests, "cleanse_kills": cleanse_kills, "stain": stain, "ending": ending, "items": items, "fuse": fuse,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -250,4 +322,8 @@ func load_game() -> bool:
 	cleanse_kills = int(data.get("cleanse_kills", 0))
 	stain = data.get("stain", {})
 	ending = str(data.get("ending", ""))
+	items = {}
+	for k in data.get("items", {}):
+		items[k] = int(data["items"][k])
+	fuse = data.get("fuse", {})
 	return true

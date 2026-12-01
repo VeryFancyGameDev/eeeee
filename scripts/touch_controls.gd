@@ -41,7 +41,9 @@ func _layout() -> void:
 		{"action": "block", "pos": Vector2(vp.x * 0.5 - r * 1.2, vp.y - r * 1.0), "r": r * 0.75, "label": "BLK", "hold": true},
 		{"action": "use_item", "pos": Vector2(vp.x * 0.5 + r * 1.2, vp.y - r * 1.0), "r": r * 0.75, "label": "FLASK"},
 		{"action": "lock_on", "pos": Vector2(vp.x - r * 1.0, r * 2.6), "r": r * 0.6, "label": "LOCK"},
-		{"action": "swap_weapon", "pos": Vector2(vp.x - r * 2.4, r * 2.6), "r": r * 0.6, "label": "SWAP"},
+		{"action": "eat", "pos": Vector2(vp.x - r * 2.4, r * 2.6), "r": r * 0.6, "label": "EAT"},
+		{"action": "skill", "pos": Vector2(vp.x - r * 3.8, r * 2.6), "r": r * 0.6, "label": "ASH"},
+		{"action": "stasis", "pos": Vector2(vp.x - r * 5.2, r * 2.6), "r": r * 0.6, "label": "STASIS"},
 		{"action": "pause", "pos": Vector2(vp.x * 0.5, r * 0.7), "r": r * 0.5, "label": "II"},
 	]
 

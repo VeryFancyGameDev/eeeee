@@ -7,6 +7,7 @@ const StatBar = preload("res://scripts/stat_bar.gd")
 const EquipCluster = preload("res://scripts/equip_cluster.gd")
 
 var hp_bar: Control
+var fp_bar: StatBar
 var st_bar: Control
 var equip: Control
 var souls_label: Label
@@ -79,6 +80,11 @@ func _build_gauges() -> void:
 	st_bar.use_trail = false
 	st_bar.custom_minimum_size = Vector2(230, 7)
 	tl.add_child(st_bar)
+	fp_bar = StatBar.new()
+	fp_bar.fill_color = Color(0.25, 0.42, 0.78)
+	fp_bar.use_trail = false
+	fp_bar.custom_minimum_size = Vector2(170, 6)
+	tl.add_child(fp_bar)
 
 func _build_equipment() -> void:
 	equip = EquipCluster.new()
@@ -286,6 +292,13 @@ func set_hp(cur: float, mx: float) -> void:
 	hp_bar.custom_minimum_size.x = w
 	hp_bar.size.x = w
 	hp_bar.set_value_animated(cur)
+
+func set_fp(cur: float, mx: float) -> void:
+	fp_bar.max_value = mx
+	var w: float = 90.0 + mx * 1.1
+	fp_bar.custom_minimum_size.x = w
+	fp_bar.size.x = w
+	fp_bar.value = cur
 
 func set_stamina(cur: float, mx: float) -> void:
 	st_bar.max_value = mx

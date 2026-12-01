@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APK and PC
 
 on:
   push:
@@ -77,17 +77,32 @@ jobs:
           godot --headless --export-debug "Android" build/AshenHollow.apk
           ls -lh build
 
+      - name: Export Windows and Linux builds
+        run: |
+          mkdir -p build/win build/linux
+          godot --headless --export-release "Windows Desktop" build/win/AshenHollow.exe
+          godot --headless --export-release "Linux" build/linux/AshenHollow.x86_64
+          chmod +x build/linux/AshenHollow.x86_64
+          cp README.md build/win/README.txt
+          cp README.md build/linux/README.txt
+          (cd build/win && zip -9 ../AshenHollow-Windows.zip AshenHollow.exe README.txt)
+          (cd build/linux && zip -9 ../AshenHollow-Linux.zip AshenHollow.x86_64 README.txt)
+          ls -lh build
+
       - uses: actions/upload-artifact@v4
         with:
-          name: AshenHollow-apk
-          path: build/AshenHollow.apk
+          name: AshenHollow-builds
+          path: |
+            build/AshenHollow.apk
+            build/AshenHollow-Windows.zip
+            build/AshenHollow-Linux.zip
 
       - name: Publish rolling "latest" release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest build/AshenHollow.apk \
+          gh release create latest build/AshenHollow.apk build/AshenHollow-Windows.zip build/AshenHollow-Linux.zip \
             --title "Latest build" \
-            --notes "Debug-signed APK built from ${GITHUB_SHA::7}. Enable 'install unknown apps' on your phone and open this file to sideload." \
+            --notes "Builds from ${GITHUB_SHA::7}. Android: sideload the APK. Windows: unzip and run AshenHollow.exe (SmartScreen may warn: More info > Run anyway). Linux: unzip and run AshenHollow.x86_64." \
             --prerelease

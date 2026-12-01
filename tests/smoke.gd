@@ -27,6 +27,7 @@ func press(action: String) -> void:
 
 func _ready() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.SAVE_PATH))
+	(load("res://scripts/cutscene.gd") as GDScript).set("skip_all", true)
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
 	await frames(5)
@@ -243,6 +244,49 @@ func _ready() -> void:
 	ok(GameState.quest_done("flame"), "main quest complete after ending")
 
 	# --- save/load round trip
+	# --- new systems: gathering, dishes, fuse, stasis, skills, perfect dodge, cooking
+	p.set_busy(false)
+	p.hp = 30.0
+	var herbs0: int = GameState.item_count("herb")
+	main.systems.gather(main.systems._nodes[0]["it"], "herb")
+	ok(GameState.item_count("herb") == herbs0 + 1, "gathering adds an ingredient")
+	GameState.add_item("dish_roast")
+	main.systems.eat("dish_roast")
+	ok(GameState.buff_mult("atk") > 1.2 and p.hp > 30.0, "eating a dish heals and buffs")
+	GameState.fuse = {"id": "shard", "hits": 2}
+	ok(GameState.fuse_mult() > 1.4, "fuse boosts damage")
+	var foe: Node3D = main._spawn_enemy("minion", p.global_position + Vector3(0, 0.1, -3.0), 0.0, false)
+	await frames(10)
+	p.lock_target = foe
+	main.systems.stasis_cd = 0.0
+	main.systems.try_stasis(p)
+	ok(foe.frozen_t > 0.0, "stasis freezes the target")
+	foe.take_hit(20.0, p, 1.0)
+	ok(foe._store > 0.0, "frozen target stores damage")
+	var hp_pre: float = foe.hp
+	foe.frozen_t = 0.01
+	await frames(8)
+	ok(foe.hp < hp_pre, "stored force releases on thaw (%.0f -> %.0f)" % [hp_pre, foe.hp])
+	p.lock_target = null
+	p.state = p.S.FREE
+	p.fp = 60.0
+	p._start_skill()
+	ok(p.state == p.S.ATTACK and p.fp < 40.0, "Ash of War spends FP")
+	await frames(90)
+	p._flurry_rush()
+	ok(p.flurry_t > 0.0, "perfect dodge grants Flurry Rush")
+	Engine.time_scale = 1.0
+	p.flurry_t = 0.0
+	GameState.add_item("herb", 2)
+	var dishes0: int = GameState.item_count("dish_broth") + GameState.item_count("dish_mess")
+	main.systems.cook(GameState.RECIPES[0])
+	await get_tree().create_timer(0.7).timeout
+	await press("interact")
+	await get_tree().create_timer(1.6).timeout
+	ok(GameState.item_count("dish_broth") + GameState.item_count("dish_mess") > dishes0, "cooking mini-game yields a dish")
+	main._close_menu()
+	await frames(3)
+
 	GameState.save_game()
 	var lvl: int = GameState.level
 	GameState.new_game()

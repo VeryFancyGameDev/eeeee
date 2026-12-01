@@ -23,7 +23,7 @@ var model: Node3D
 var anim: AnimationPlayer
 var cam_rig: Node3D
 var lock_target: Node3D = null
-var lock_marker: MeshInstance3D
+var lock_marker: Sprite3D
 var blocking: bool = false
 var facing_yaw: float = 0.0
 
@@ -62,19 +62,13 @@ func _ready() -> void:
 	Models.set_loops(anim, LOOPS)
 	_mesh_list = Models.meshes(model)
 	_apply_weapon()
-	lock_marker = MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.09
-	sm.height = 0.18
-	lock_marker.mesh = sm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1, 0.15, 0.1)
-	mat.emission_enabled = true
-	mat.emission = Color(1, 0.1, 0.05)
-	mat.emission_energy_multiplier = 3.0
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.no_depth_test = true
-	lock_marker.material_override = mat
+	lock_marker = Sprite3D.new()
+	lock_marker.texture = _reticle_texture()
+	lock_marker.pixel_size = 0.0065
+	lock_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lock_marker.shaded = false
+	lock_marker.no_depth_test = true
+	lock_marker.modulate = Color(1, 1, 1, 0.9)
 	lock_marker.top_level = true
 	lock_marker.visible = false
 	add_child(lock_marker)
@@ -569,3 +563,25 @@ func _scan_interactables() -> void:
 	if text != _last_prompt:
 		_last_prompt = text
 		prompt_changed.emit(text)
+
+
+static var _ret_tex: Texture2D
+static func _reticle_texture() -> Texture2D:
+	if _ret_tex == null:
+		var n: int = 64
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		var c := Vector2(n * 0.5 - 0.5, n * 0.5 - 0.5)
+		for y in n:
+			for x in n:
+				var d: float = Vector2(x, y).distance_to(c)
+				var a: float = 0.0
+				a = maxf(a, 1.0 - clampf(absf(d - 22.0) / 1.6, 0.0, 1.0))   # outer ring
+				a = maxf(a, 1.0 - clampf((d - 2.6) / 1.2, 0.0, 1.0))          # centre dot
+				# four short ticks outside the ring
+				var dx: float = absf(x - c.x)
+				var dy: float = absf(y - c.y)
+				if (dx < 1.0 and d > 25.0 and d < 30.0) or (dy < 1.0 and d > 25.0 and d < 30.0):
+					a = 1.0
+				img.set_pixel(x, y, Color(0.95, 0.9, 0.82, a))
+		_ret_tex = ImageTexture.create_from_image(img)
+	return _ret_tex

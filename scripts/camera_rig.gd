@@ -13,7 +13,7 @@ var shake: float = 0.0
 func _ready() -> void:
 	top_level = true
 	spring = SpringArm3D.new()
-	spring.spring_length = 4.6
+	spring.spring_length = 5.8
 	spring.margin = 0.3
 	spring.collision_mask = 1
 	var shape := SphereShape3D.new()
@@ -21,7 +21,7 @@ func _ready() -> void:
 	spring.shape = shape
 	add_child(spring)
 	cam = Camera3D.new()
-	cam.fov = 70.0
+	cam.fov = 62.0
 	cam.near = 0.1
 	cam.far = 120.0
 	cam.current = true
@@ -43,7 +43,7 @@ func _process(delta: float) -> void:
 		rotation = Vector3(0, yaw, 0)
 		spring.rotation = Vector3(pitch, 0, 0)
 		return
-	var focus: Vector3 = target.global_position + Vector3(0, 1.55, 0)
+	var focus: Vector3 = target.global_position + Vector3(0, 1.65, 0)
 	global_position = global_position.lerp(focus, 1.0 - exp(-16.0 * delta))
 	var lt = target.get("lock_target")
 	if is_instance_valid(lt) and not GameState.in_dialogue:

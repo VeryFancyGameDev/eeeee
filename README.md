@@ -28,12 +28,15 @@ Every push to `main` runs `.github/workflows/build-apk.yml`, which smoke-tests t
 
 To build locally: install Godot 4.4.1 with Android export templates, set up the Android SDK (Editor Settings -> Export -> Android), then **Project -> Export -> Android**.
 
+## Screenshots
+`xvfb-run -a godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility res://tests/shots.tscn` renders the key screens to `/tmp/claude-0/shots`.
+
 ## Tests
 `godot --headless --path . res://tests/smoke.tscn` boots the game and plays through movement, combat, dialogue, quests, death/stain, bonfire, boss and endings.
 
 ## Credits (all CC0 unless noted)
 - Characters, animations, dungeon pieces and weapons: **KayKit** by Kay Lousberg ([Adventurers](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0), [Skeletons](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0), [Dungeon Remastered](https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0)).
 - Sound effects: **Kenney** Impact Sounds and RPG Audio.
-- Font: **Cinzel** (SIL Open Font License, see `assets/licenses`).
+- Fonts: **Cinzel** (titles) and **EB Garamond** (body), both SIL Open Font License, see `assets/licenses`.
 
 The repository previously held an old Ultraviolet proxy fork; that code is still in the git history.

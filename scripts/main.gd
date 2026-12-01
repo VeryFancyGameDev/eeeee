@@ -10,6 +10,7 @@ const CameraRig = preload("res://scripts/camera_rig.gd")
 const DialogueUI = preload("res://scripts/dialogue_ui.gd")
 const Hud = preload("res://scripts/hud.gd")
 const Touch = preload("res://scripts/touch_controls.gd")
+const PostFx = preload("res://scripts/post_fx.gd")
 const Models = preload("res://scripts/models.gd")
 const Story = preload("res://scripts/story.gd")
 const UI = preload("res://scripts/ui_style.gd")
@@ -60,6 +61,8 @@ func _ready() -> void:
 	add_child(hud)
 	dialogue = DialogueUI.new()
 	add_child(dialogue)
+	var fx := PostFx.new()
+	add_child(fx)
 	touch = Touch.new()
 	add_child(touch)
 	menu_layer = CanvasLayer.new()
@@ -82,26 +85,27 @@ func _setup_environment() -> void:
 	var we := WorldEnvironment.new()
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.015, 0.015, 0.03)
+	env.background_color = Color(0.012, 0.012, 0.016)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.32, 0.34, 0.5)
-	env.ambient_light_energy = 0.85
+	env.ambient_light_color = Color(0.30, 0.31, 0.36)
+	env.ambient_light_energy = 0.38
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.0
+	env.tonemap_exposure = 0.9
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.07, 0.08, 0.13)
-	env.fog_density = 0.012
+	env.fog_light_color = Color(0.05, 0.055, 0.07)
+	env.fog_density = 0.022
 	env.glow_enabled = true
-	env.glow_intensity = 0.6
-	env.glow_bloom = 0.08
+	env.glow_intensity = 0.45
+	env.glow_bloom = 0.05
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 0.92
-	env.adjustment_contrast = 1.08
+	env.adjustment_saturation = 0.62
+	env.adjustment_contrast = 1.2
+	env.adjustment_brightness = 0.95
 	we.environment = env
 	add_child(we)
 	var moon := DirectionalLight3D.new()
-	moon.light_color = Color(0.55, 0.62, 0.9)
-	moon.light_energy = 0.55
+	moon.light_color = Color(0.5, 0.56, 0.72)
+	moon.light_energy = 0.28
 	moon.rotation_degrees = Vector3(-52, -30, 0)
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 40.0
@@ -134,8 +138,8 @@ func _flame_at(parent: Node, pos: Vector3, scale_f: float = 1.0, light: bool = t
 	if light:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.6, 0.28)
-		l.light_energy = 1.8 * scale_f
-		l.omni_range = 9.0
+		l.light_energy = 2.6 * scale_f
+		l.omni_range = 10.0
 		l.omni_attenuation = 1.2
 		parent.add_child(l)
 		l.position = pos + Vector3(0, 0.6, 0)
@@ -294,8 +298,8 @@ func _make_bonfire(id: String, lit: bool) -> void:
 	f.position = Vector3(0, 0.35, 0)
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.58, 0.25)
-	l.light_energy = 3.0
-	l.omni_range = 12.0
+	l.light_energy = 4.2
+	l.omni_range = 13.0
 	l.omni_attenuation = 1.1
 	root.add_child(l)
 	l.position = Vector3(0, 1.4, 0)
@@ -372,52 +376,75 @@ func _show_title() -> void:
 	menu_root = Control.new()
 	menu_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	menu_layer.add_child(menu_root)
-	var shade := ColorRect.new()
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0, 0, 0, 0.35)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	menu_root.add_child(shade)
-	var title := UI.label("ASHEN HOLLOW", 92, UI.GOLD)
+	# cinematic top and bottom falloff so the logo and menu read against the scene
+	var top := TextureRect.new()
+	top.texture = UI.vgradient(Color(0, 0, 0, 0.85), Color(0, 0, 0, 0.0))
+	top.stretch_mode = TextureRect.STRETCH_SCALE
+	top.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top.offset_bottom = 420
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu_root.add_child(top)
+	var bot := TextureRect.new()
+	bot.texture = UI.vgradient(Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.88))
+	bot.stretch_mode = TextureRect.STRETCH_SCALE
+	bot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bot.offset_top = -380
+	bot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu_root.add_child(bot)
+	var title := UI.title_label("ASHEN HOLLOW", 84, UI.GOLD_BRIGHT, 16)
 	title.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	title.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	title.offset_top = 90
+	title.offset_top = 70
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu_root.add_child(title)
-	var sub := UI.label("The last flame is dying", 26, Color(0.8, 0.74, 0.62))
+	var line := UI.rule(Color(0.8, 0.7, 0.48, 0.6))
+	line.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	line.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	line.offset_top = 190
+	line.offset_left = -190
+	line.offset_right = 190
+	menu_root.add_child(line)
+	var sub := UI.label("The last flame is dying", 24, UI.MUTED)
 	sub.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	sub.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	sub.offset_top = 205
+	sub.offset_top = 202
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu_root.add_child(sub)
 	var vb := VBoxContainer.new()
-	vb.set_anchors_preset(Control.PRESET_CENTER)
+	vb.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	vb.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	vb.grow_vertical = Control.GROW_DIRECTION_BOTH
-	vb.offset_top = 70
-	vb.add_theme_constant_override("separation", 10)
+	vb.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	vb.offset_bottom = -90
+	vb.add_theme_constant_override("separation", 4)
 	menu_root.add_child(vb)
 	var first: Button = null
 	if GameState.has_save():
-		var c := UI.button("Continue", 28)
-		c.custom_minimum_size = Vector2(320, 0)
+		var c := UI.button("Continue", 26)
+		c.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		c.custom_minimum_size = Vector2(300, 0)
 		c.pressed.connect(_start_game.bind(true))
 		vb.add_child(c)
 		first = c
-	var n := UI.button("New Game", 28)
-	n.custom_minimum_size = Vector2(320, 0)
+	var n := UI.button("New Game", 26)
+	n.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.custom_minimum_size = Vector2(300, 0)
 	n.pressed.connect(_start_game.bind(false))
 	vb.add_child(n)
 	if first == null:
 		first = n
 	if not OS.has_feature("mobile") and not OS.has_feature("web"):
-		var q := UI.button("Quit", 28)
+		var q := UI.button("Quit", 26)
+		q.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		q.custom_minimum_size = Vector2(300, 0)
 		q.pressed.connect(func(): get_tree().quit())
 		vb.add_child(q)
-	var hint := UI.label("Keyboard + mouse  /  Gamepad  /  Touch", 18, Color(0.6, 0.56, 0.48))
+	var hint := UI.label("Keyboard & mouse   ·   Gamepad   ·   Touch", 16, Color(0.5, 0.47, 0.42))
 	hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	hint.offset_bottom = -30
+	hint.offset_bottom = -34
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu_root.add_child(hint)
 	first.grab_focus()
@@ -510,8 +537,6 @@ func _reset_enemies() -> void:
 # ----------------------------------------------------------- callbacks
 func _on_hp(cur: float, mx: float) -> void:
 	hud.set_hp(cur, mx)
-	if cur < hud.hp_bar.value and cur > 0.0:
-		hud.flash_damage()
 
 func _on_enemy_died(e: Node3D) -> void:
 	if e == boss:
@@ -617,13 +642,13 @@ func _show_epilogue(which: String) -> void:
 	menu_root.add_child(bg)
 	var t := create_tween()
 	t.tween_property(bg, "color:a", 0.93, 2.0)
-	var title := UI.label("THE AGE OF FIRE" if which == "rekindle" else "THE AGE OF DARK", 54, UI.GOLD)
+	var title := UI.title_label("THE AGE OF FIRE" if which == "rekindle" else "THE AGE OF DARK", 46, UI.GOLD_BRIGHT, 12)
 	title.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	title.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	title.offset_top = 80
+	title.offset_top = 90
 	title.modulate.a = 0.0
 	menu_root.add_child(title)
-	var body := UI.label(Story.EPILOGUES[which], 24, UI.PARCHMENT)
+	var body := UI.label(Story.EPILOGUES[which], 26, UI.PARCHMENT)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.custom_minimum_size = Vector2(780, 0)
 	body.set_anchors_preset(Control.PRESET_CENTER)
@@ -633,6 +658,8 @@ func _show_epilogue(which: String) -> void:
 	body.modulate.a = 0.0
 	menu_root.add_child(body)
 	var b := UI.button("Return to Title", 26)
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.custom_minimum_size = Vector2(300, 0)
 	b.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	b.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	b.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -765,31 +792,51 @@ func _open_menu(title: String, options: Array, info: String = "") -> void:
 	menu_root = Control.new()
 	menu_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	menu_layer.add_child(menu_root)
-	var dim := ColorRect.new()
+	var dim := TextureRect.new()
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.42, 1.0])
+	g.colors = PackedColorArray([Color(0, 0, 0, 0.88), Color(0, 0, 0, 0.55), Color(0, 0, 0, 0.18)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(1, 0)
+	gt.width = 256
+	gt.height = 4
+	dim.texture = gt
+	dim.stretch_mode = TextureRect.STRETCH_SCALE
+	dim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0, 0, 0, 0.55)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	menu_root.add_child(dim)
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UI.panel_style(0.94))
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	menu_root.add_child(panel)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	margin.offset_left = 64
+	margin.offset_right = 64 + 520
+	margin.offset_top = 56
+	margin.offset_bottom = -56
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	menu_root.add_child(margin)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
-	vb.custom_minimum_size = Vector2(560, 0)
-	panel.add_child(vb)
-	var t := UI.label(title, 38, UI.GOLD)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 6)
+	vb.custom_minimum_size = Vector2(520, 0)
+	margin.add_child(vb)
+	var t := UI.title_label(title.to_upper(), 30, UI.GOLD_BRIGHT, 6)
 	vb.add_child(t)
+	vb.add_child(UI.rule(Color(0.78, 0.68, 0.46, 0.7)))
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 6)
+	vb.add_child(gap)
 	if info != "":
-		var il := UI.label(info, 19, Color(0.82, 0.78, 0.7))
+		var il := UI.label(info, 19, UI.MUTED)
 		il.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		il.custom_minimum_size = Vector2(540, 0)
+		il.custom_minimum_size = Vector2(520, 0)
 		vb.add_child(il)
+		var gap2 := Control.new()
+		gap2.custom_minimum_size = Vector2(0, 12)
+		vb.add_child(gap2)
 	var first: Button = null
 	for o in options:
-		var b := UI.button(o["text"], 24)
+		var b := UI.button(o["text"], 25)
 		b.pressed.connect(o["call"])
 		vb.add_child(b)
 		if first == null:
@@ -842,7 +889,7 @@ func _process(delta: float) -> void:
 		cam_rig.pitch = -0.28
 		cam_rig.spring.spring_length = 9.0
 		return
-	cam_rig.spring.spring_length = lerpf(cam_rig.spring.spring_length, 4.6, 1.0 - exp(-4.0 * delta))
+	cam_rig.spring.spring_length = lerpf(cam_rig.spring.spring_length, 5.8, 1.0 - exp(-4.0 * delta))
 	# boss arena trigger
 	if boss and is_instance_valid(boss) and not boss.dead and boss.state == boss.S.DORMANT:
 		if player.global_position.z < -26.5 and player.state != player.S.DEAD:

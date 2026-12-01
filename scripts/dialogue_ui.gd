@@ -23,28 +23,34 @@ func _ready() -> void:
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	panel = PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UI.panel_style(0.9))
-	panel.anchor_left = 0.08
-	panel.anchor_right = 0.92
+	var sb := UI.panel_style(0.84)
+	sb.content_margin_left = 34
+	sb.content_margin_right = 34
+	sb.content_margin_top = 20
+	sb.content_margin_bottom = 16
+	panel.add_theme_stylebox_override("panel", sb)
+	panel.anchor_left = 0.17
+	panel.anchor_right = 0.83
 	panel.anchor_top = 1.0
 	panel.anchor_bottom = 1.0
 	panel.offset_top = -250
-	panel.offset_bottom = -24
+	panel.offset_bottom = -30
 	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(panel)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	panel.add_child(vb)
-	speaker_label = UI.label("", 26, UI.GOLD)
+	speaker_label = UI.title_label("", 17, UI.GOLD, 4)
 	vb.add_child(speaker_label)
-	text_label = UI.label("", 22)
+	vb.add_child(UI.rule(Color(0.62, 0.55, 0.40, 0.3)))
+	text_label = UI.label("", 25)
 	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text_label.custom_minimum_size = Vector2(600, 64)
 	vb.add_child(text_label)
 	choices_box = VBoxContainer.new()
 	choices_box.add_theme_constant_override("separation", 6)
 	vb.add_child(choices_box)
-	hint_label = UI.label("", 16, Color(0.7, 0.65, 0.55))
+	hint_label = UI.label("", 15, UI.MUTED)
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	vb.add_child(hint_label)
 	panel.gui_input.connect(_on_panel_input)
@@ -82,7 +88,7 @@ func _show_node(id: String) -> void:
 	for cmd in current.get("do", []):
 		GameState.run(cmd)
 	var who: String = current.get("speaker", "")
-	speaker_label.text = who
+	speaker_label.text = who.to_upper()
 	speaker_label.visible = who != ""
 	text_label.text = String(current.get("text", "")).format(GameState.text_vars())
 	text_label.visible_characters = 0
@@ -101,7 +107,7 @@ func _build_choices() -> void:
 	for c in current.get("choices", []):
 		if not GameState.check(c.get("cond", "")):
 			continue
-		var b := UI.button(String(c["text"]).format(GameState.text_vars()), 20)
+		var b := UI.button(String(c["text"]).format(GameState.text_vars()), 22)
 		b.pressed.connect(_choose.bind(c))
 		choices_box.add_child(b)
 		if first == null:

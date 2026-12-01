@@ -122,19 +122,19 @@ func _draw_controls() -> void:
 		return
 	if buttons.is_empty():
 		_layout()
-	var font: Font = load("res://assets/fonts/Cinzel.ttf")
+	var font: Font = load("res://assets/fonts/EBGaramond.ttf")
 	for b in buttons:
 		var pressed: bool = false
 		for k in _btn_touch:
 			if _btn_touch[k] == b:
 				pressed = true
-		var col := Color(0.86, 0.72, 0.42, 0.75 if pressed else 0.32)
-		_root.draw_circle(b["pos"], b["r"], Color(0.05, 0.04, 0.04, 0.45))
-		_root.draw_arc(b["pos"], b["r"], 0.0, TAU, 40, col, 3.0)
-		var fs: int = int(b["r"] * 0.42)
+		var col := Color(0.82, 0.74, 0.55, 0.8 if pressed else 0.3)
+		_root.draw_circle(b["pos"], b["r"], Color(0.03, 0.03, 0.035, 0.5 if pressed else 0.32))
+		_root.draw_arc(b["pos"], b["r"], 0.0, TAU, 48, col, 1.5, true)
+		var fs: int = int(b["r"] * 0.36)
 		var sz: Vector2 = font.get_string_size(b["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-		_root.draw_string(font, b["pos"] + Vector2(-sz.x * 0.5, sz.y * 0.3), b["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.92, 0.88, 0.8, 0.8))
+		_root.draw_string(font, b["pos"] + Vector2(-sz.x * 0.5, sz.y * 0.3), b["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.9, 0.86, 0.76, 0.75))
 	if _stick_id != -1:
-		_root.draw_circle(_stick_origin, 90.0, Color(0.05, 0.04, 0.04, 0.3))
-		_root.draw_arc(_stick_origin, 90.0, 0.0, TAU, 48, Color(0.86, 0.72, 0.42, 0.4), 3.0)
-		_root.draw_circle(_stick_pos, 38.0, Color(0.86, 0.72, 0.42, 0.45))
+		_root.draw_circle(_stick_origin, 90.0, Color(0.03, 0.03, 0.035, 0.25))
+		_root.draw_arc(_stick_origin, 90.0, 0.0, TAU, 64, Color(0.82, 0.74, 0.55, 0.35), 1.5, true)
+		_root.draw_circle(_stick_pos, 34.0, Color(0.82, 0.74, 0.55, 0.3))

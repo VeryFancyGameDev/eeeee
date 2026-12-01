@@ -66,14 +66,9 @@ func _ready() -> void:
 	await frames(4)
 	ok(p.state == p.S.ATTACK, "heavy attack starts")
 	await frames(90)
-	# weapon swap
-	await press("swap_weapon")
-	await frames(2)
-	ok(GameState.weapon_idx == 1, "weapon swapped to greatsword")
+	# second light attack uses the combo chain
 	await press("light_attack")
 	await frames(60)
-	await press("swap_weapon")
-	await frames(2)
 	# block
 	Input.action_press("block")
 	await frames(10)

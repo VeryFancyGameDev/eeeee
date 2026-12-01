@@ -39,11 +39,42 @@ func piece(name: String) -> PackedScene:
 	_cache[name] = ps
 	return ps
 
+static var _mats := {}
+
+static func _pbr_mat(kind: String) -> StandardMaterial3D:
+	if not _mats.has(kind):
+		var m := StandardMaterial3D.new()
+		var d := "res://assets/real/tex/%s_" % kind
+		m.albedo_texture = load(d + "Color.jpg")
+		m.normal_enabled = true
+		m.normal_texture = load(d + "NormalGL.jpg")
+		m.roughness_texture = load(d + "Roughness.jpg")
+		m.albedo_color = Color(0.72, 0.68, 0.64)
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = true
+		m.uv1_scale = Vector3(0.45, 0.45, 0.45) if kind == "brick" else Vector3(0.35, 0.35, 0.35)
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_mats[kind] = m
+	return _mats[kind]
+
+## Swap KayKit's flat-colour stone for scanned PBR brick / paving on architecture pieces.
+static func _pbr(n: Node, piece_name: String) -> void:
+	var kind := ""
+	if piece_name.contains("floor") or piece_name.contains("stairs") or piece_name.contains("platform"):
+		kind = "paving"
+	elif piece_name.contains("wall") or piece_name.contains("pillar") or piece_name.contains("column") or piece_name.contains("arch") or piece_name.contains("gate"):
+		kind = "brick"
+	if kind == "":
+		return
+	for c in n.find_children("*", "MeshInstance3D", true, false):
+		c.material_override = _pbr_mat(kind)
+
 func place(name: String, pos: Vector3, yaw_deg: float = 0.0, scale_f: float = 1.0, parent: Node = null) -> Node3D:
 	var ps := piece(name)
 	if ps == null:
 		return null
 	var n: Node3D = ps.instantiate()
+	_pbr(n, name)
 	(parent if parent else root).add_child(n)
 	n.position = pos
 	n.rotation.y = deg_to_rad(yaw_deg)

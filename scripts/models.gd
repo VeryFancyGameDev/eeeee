@@ -11,6 +11,60 @@ static func load_model(path: String) -> Node3D:
 		return Node3D.new()
 	return ps.instantiate()
 
+static var _paladin: Node3D
+static var _paladin_sk: Skeleton3D
+
+## Instance one of the realistic Mixamo-rigged characters with its retargeted animation library.
+static func real(key: String) -> Node3D:
+	var paths := {"player": "player/Paladin", "knight": "knight/Knight", "skeleton": "skeleton/Skeleton", "mage": "mage/Mage", "boss": "boss/Boss"}
+	var n := load_model("res://assets/real/%s.fbx" % paths[key])
+	for old in n.find_children("*", "AnimationPlayer", true, false):
+		old.get_parent().remove_child(old)
+		old.free()
+	var ap := AnimationPlayer.new()
+	ap.name = "AnimationPlayer"
+	n.add_child(ap)
+	ap.root_node = ap.get_path_to(n)
+	ap.add_animation_library("", load("res://assets/real/lib/%s.res" % key))
+	return n
+
+## Bolt the Paladin's sword / shield mesh onto another Mixamo character's hand.
+static func add_gear(model: Node3D, which: String) -> void:
+	if _paladin == null:
+		_paladin = load_model("res://assets/real/player/Paladin.fbx")
+		_paladin_sk = skeleton(_paladin)
+	var part := "Sword" if which == "sword" else "Shield"
+	var hand := "RightHand" if which == "sword" else "LeftHand"
+	var src: MeshInstance3D = null
+	for m in meshes(_paladin):
+		if String(m.name).ends_with(part):
+			src = m
+	var sk := skeleton(model)
+	if src == null or sk == null:
+		return
+	var hb := -1
+	for i in sk.get_bone_count():
+		if String(sk.get_bone_name(i)).ends_with(hand):
+			hb = i
+	var pb := -1
+	for i in _paladin_sk.get_bone_count():
+		if String(_paladin_sk.get_bone_name(i)).ends_with(hand):
+			pb = i
+	if hb < 0 or pb < 0:
+		return
+	var rest := Transform3D.IDENTITY
+	var b := pb
+	while b >= 0:
+		rest = _paladin_sk.get_bone_rest(b) * rest
+		b = _paladin_sk.get_bone_parent(b)
+	var att := BoneAttachment3D.new()
+	att.bone_name = sk.get_bone_name(hb)
+	sk.add_child(att)
+	var mi := MeshInstance3D.new()
+	mi.mesh = src.mesh
+	mi.transform = rest.affine_inverse() * src.transform
+	att.add_child(mi)
+
 static func find_type(root: Node, type_name: String) -> Node:
 	if root.get_class() == type_name:
 		return root

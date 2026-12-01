@@ -11,22 +11,16 @@ var keep: Array = []
 var model: Node3D
 var anim: AnimationPlayer
 var player: Node3D
-var idle_anim: String = "Idle"
+var idle_anim: String = "IdleNPC1"
 var home_yaw: float = 0.0
 var talk_range: float = 5.5
 
 func _ready() -> void:
-	model = Models.load_model(model_path)
+	model = Models.real(model_path)
+	model.scale = Vector3.ONE * {"knight": 0.92, "mage": 0.88}.get(model_path, 1.0)
 	add_child(model)
 	anim = Models.anim_player(model)
-	Models.set_loops(anim, [idle_anim, "Idle", "Unarmed_Idle", "2H_Melee_Idle", "Sit_Chair_Idle"])
-	var sk := Models.skeleton(model)
-	if sk:
-		for c in sk.get_children():
-			if c is BoneAttachment3D and not (c.name in keep):
-				var n := String(c.name)
-				if not ("Hat" in n or "Cape" in n or "Helmet" in n):
-					c.visible = false
+	Models.set_loops(anim, [idle_anim])
 	if anim and anim.has_animation(idle_anim):
 		anim.play(idle_anim)
 		anim.seek(randf() * 2.0, true)

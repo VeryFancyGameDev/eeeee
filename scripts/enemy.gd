@@ -9,56 +9,54 @@ const Models = preload("res://scripts/models.gd")
 const Projectile = preload("res://scripts/projectile.gd")
 enum S { DORMANT, IDLE, AWAKEN, CHASE, ATTACK, RECOVER, STAGGER, DEAD }
 
-const SK := "res://assets/characters/"
-const PR := "res://assets/skeleton_props/"
-const LOOPS := ["Idle", "Idle_Combat", "Walking_A", "Walking_D_Skeletons", "Running_A", "Running_B", "Running_C",
-	"Skeletons_Inactive_Floor_Pose", "Skeleton_Inactive_Standing_Pose", "Running_Strafe_Left", "Running_Strafe_Right", "2H_Melee_Idle"]
+const LOOPS := ["Idle", "Walk", "Run", "BossIdle", "BossRun", "Strafe"]
 
 const TYPES := {
 	"minion": {
-		"name": "Hollow Skeleton", "model": SK + "Skeleton_Minion.glb", "weapon": PR + "Skeleton_Axe.gltf", "shield": "",
-		"hp": 60.0, "speed": 2.6, "run": "Walking_D_Skeletons", "souls": 40, "scale": 1.0, "aggro": 11.0, "wake": 5.0,
+		"name": "Hollow Skeleton", "model": "skeleton", "gear": ["sword"],
+		"hp": 60.0, "speed": 2.4, "run": "Walk", "souls": 40, "scale": 0.92, "aggro": 11.0, "wake": 5.0,
 		"stagger": 0.55, "radius": 0.5,
 		"attacks": [
-			{"anim": "1H_Melee_Attack_Chop", "hit": 0.5, "dmg": 14.0, "reach": 2.0, "arc": 80.0, "speed": 0.9, "lunge": 2.0, "cd": 1.6},
-			{"anim": "1H_Melee_Attack_Slice_Horizontal", "hit": 0.45, "dmg": 12.0, "reach": 2.1, "arc": 100.0, "speed": 0.9, "lunge": 1.5, "cd": 1.6},
+			{"anim": "Slash", "hit": 0.5, "dmg": 14.0, "reach": 2.0, "arc": 80.0, "speed": 1.0, "lunge": 2.0, "cd": 1.6},
+			{"anim": "Backslash", "hit": 0.45, "dmg": 12.0, "reach": 2.1, "arc": 100.0, "speed": 1.0, "lunge": 1.5, "cd": 1.6},
 		],
 	},
 	"warrior": {
-		"name": "Hollow Warrior", "model": SK + "Skeleton_Warrior.glb", "weapon": PR + "Skeleton_Blade.gltf", "shield": PR + "Skeleton_Shield_Large_A.gltf",
-		"hp": 150.0, "speed": 3.4, "run": "Running_A", "souls": 110, "scale": 1.12, "aggro": 12.0, "wake": 6.0,
+		"name": "Hollow Knight", "model": "knight", "gear": ["sword", "shield"],
+		"hp": 150.0, "speed": 3.2, "run": "Run", "souls": 110, "scale": 0.92, "aggro": 12.0, "wake": 6.0,
 		"stagger": 0.35, "radius": 0.6, "armor": true,
 		"attacks": [
-			{"anim": "1H_Melee_Attack_Slice_Diagonal", "hit": 0.5, "dmg": 22.0, "reach": 2.3, "arc": 80.0, "speed": 0.85, "lunge": 2.5, "cd": 1.8},
-			{"anim": "1H_Melee_Attack_Stab", "hit": 0.55, "dmg": 26.0, "reach": 2.8, "arc": 40.0, "speed": 0.85, "lunge": 5.0, "cd": 2.0},
+			{"anim": "Slash", "hit": 0.5, "dmg": 22.0, "reach": 2.3, "arc": 80.0, "speed": 0.95, "lunge": 2.5, "cd": 1.8},
+			{"anim": "Attack", "hit": 0.55, "dmg": 26.0, "reach": 2.8, "arc": 40.0, "speed": 0.95, "lunge": 5.0, "cd": 2.0},
 		],
 	},
 	"rogue": {
-		"name": "Hollow Rogue", "model": SK + "Skeleton_Rogue.glb", "weapon": PR + "Skeleton_Blade.gltf", "shield": "",
-		"hp": 80.0, "speed": 4.8, "run": "Running_B", "souls": 70, "scale": 1.0, "aggro": 12.0, "wake": 6.0,
+		"name": "Hollow Stalker", "model": "skeleton", "gear": ["sword"],
+		"hp": 80.0, "speed": 4.6, "run": "Run", "souls": 70, "scale": 0.88, "aggro": 12.0, "wake": 6.0,
 		"stagger": 0.45, "radius": 0.5,
 		"attacks": [
-			{"anim": "1H_Melee_Attack_Stab", "hit": 0.5, "dmg": 16.0, "reach": 2.1, "arc": 50.0, "speed": 1.15, "lunge": 4.5, "cd": 1.0},
-			{"anim": "1H_Melee_Attack_Slice_Diagonal", "hit": 0.45, "dmg": 14.0, "reach": 2.1, "arc": 90.0, "speed": 1.15, "lunge": 3.0, "cd": 1.0},
+			{"anim": "Attack", "hit": 0.5, "dmg": 16.0, "reach": 2.1, "arc": 50.0, "speed": 1.3, "lunge": 4.5, "cd": 1.0},
+			{"anim": "Backslash", "hit": 0.45, "dmg": 14.0, "reach": 2.1, "arc": 90.0, "speed": 1.3, "lunge": 3.0, "cd": 1.0},
 		],
 	},
 	"mage": {
-		"name": "Hollow Caster", "model": SK + "Skeleton_Mage.glb", "weapon": PR + "Skeleton_Staff.gltf", "shield": "",
-		"hp": 70.0, "speed": 2.8, "run": "Walking_D_Skeletons", "souls": 90, "scale": 1.0, "aggro": 16.0, "wake": 8.0,
+		"name": "Hollow Sorcerer", "model": "mage", "gear": [],
+		"hp": 70.0, "speed": 2.6, "run": "Walk", "souls": 90, "scale": 0.88, "aggro": 16.0, "wake": 8.0,
 		"stagger": 0.5, "radius": 0.5, "ranged": true,
 		"attacks": [
-			{"anim": "Spellcast_Shoot", "hit": 0.45, "dmg": 18.0, "reach": 14.0, "arc": 360.0, "speed": 0.9, "lunge": 0.0, "cd": 2.6, "ranged": true},
+			{"anim": "Cast1", "hit": 0.45, "dmg": 18.0, "reach": 14.0, "arc": 360.0, "speed": 1.0, "lunge": 0.0, "cd": 2.6, "ranged": true},
 		],
 	},
 	"boss": {
-		"name": "Ser Aldric Vael, the Hollow Warden", "model": SK + "Skeleton_Warrior.glb", "weapon": PR + "Skeleton_Axe.gltf", "shield": "",
-		"hp": 900.0, "speed": 3.3, "run": "Running_A", "souls": 2500, "scale": 1.7, "aggro": 16.0, "wake": 14.0,
-		"stagger": 0.9, "radius": 1.0, "boss": true, "poise": 7.0,
+		"name": "Ser Aldric Vael, the Hollow Warden", "model": "boss", "gear": [],
+		"amap": {"Idle": "BossIdle", "Run": "BossRun", "Walk": "BossRun", "Impact": "BossHit", "Death": "BossDeath"},
+		"hp": 900.0, "speed": 3.3, "run": "Run", "souls": 2500, "scale": 1.25, "aggro": 16.0, "wake": 14.0,
+		"stagger": 0.9, "radius": 1.1, "boss": true, "poise": 7.0,
 		"attacks": [
-			{"anim": "2H_Melee_Attack_Slice", "hit": 0.5, "dmg": 28.0, "reach": 3.8, "arc": 110.0, "speed": 0.8, "lunge": 2.0, "cd": 1.4},
-			{"anim": "2H_Melee_Attack_Chop", "hit": 0.55, "dmg": 36.0, "reach": 3.6, "arc": 60.0, "speed": 0.78, "lunge": 3.0, "cd": 1.6},
-			{"anim": "2H_Melee_Attack_Spin", "hit": 0.5, "dmg": 30.0, "reach": 4.4, "arc": 360.0, "speed": 0.8, "lunge": 0.0, "cd": 2.0, "p2": true},
-			{"anim": "1H_Melee_Attack_Jump_Chop", "hit": 0.62, "dmg": 42.0, "reach": 4.6, "arc": 120.0, "speed": 0.8, "lunge": 7.0, "cd": 2.2, "far": true},
+			{"anim": "BossAttack", "hit": 0.45, "dmg": 28.0, "reach": 3.8, "arc": 110.0, "speed": 1.3, "lunge": 2.0, "cd": 1.4},
+			{"anim": "Slash", "hit": 0.5, "dmg": 36.0, "reach": 3.6, "arc": 80.0, "speed": 1.0, "lunge": 3.0, "cd": 1.6},
+			{"anim": "Heavy", "hit": 0.5, "dmg": 30.0, "reach": 4.4, "arc": 360.0, "speed": 1.0, "lunge": 0.0, "cd": 2.0, "p2": true},
+			{"anim": "BossJump", "hit": 0.62, "dmg": 42.0, "reach": 4.6, "arc": 120.0, "speed": 1.0, "lunge": 7.0, "cd": 2.2, "far": true},
 		],
 	},
 }
@@ -114,15 +112,13 @@ func _ready() -> void:
 	_collision.shape = cap
 	_collision.position.y = 0.9 * cfg["scale"]
 	add_child(_collision)
-	model = Models.load_model(cfg["model"])
+	model = Models.real(cfg["model"])
 	model.scale = Vector3.ONE * cfg["scale"]
 	add_child(model)
 	anim = Models.anim_player(model)
 	Models.set_loops(anim, LOOPS)
-	if cfg["weapon"] != "":
-		Models.attach_prop(model, "handslot.r", cfg["weapon"])
-	if cfg["shield"] != "":
-		Models.attach_prop(model, "handslot.l", cfg["shield"], true)
+	for g in cfg["gear"]:
+		Models.add_gear(model, g)
 	_mesh_list = Models.meshes(model)
 	if is_boss:
 		_tint_boss()
@@ -173,10 +169,13 @@ func _reset_state() -> void:
 	visible = true
 	if start_dormant:
 		state = S.DORMANT
-		_play("Skeletons_Inactive_Floor_Pose", 0.0)
+		_play("StandUp", 0.0)
+		if anim:
+			anim.seek(0.0, true)
+			anim.pause()
 	elif is_boss:
 		state = S.DORMANT
-		_play("Skeleton_Inactive_Standing_Pose" if anim and anim.has_animation("Skeleton_Inactive_Standing_Pose") else "Idle", 0.0)
+		_play("Idle", 0.0)
 	else:
 		state = S.IDLE
 		_play("Idle", 0.0)
@@ -188,6 +187,7 @@ func reset() -> void:
 
 # ---------------------------------------------------------------- helpers
 func _play(name: String, blend: float = 0.15, speed: float = 1.0, force: bool = false) -> void:
+	name = cfg.get("amap", {}).get(name, name)
 	if anim == null or not anim.has_animation(name):
 		return
 	if _current == name and not force and anim.is_playing():
@@ -197,6 +197,7 @@ func _play(name: String, blend: float = 0.15, speed: float = 1.0, force: bool = 
 	anim.play(name, blend, speed)
 
 func _alen(name: String) -> float:
+	name = cfg.get("amap", {}).get(name, name)
 	if anim and anim.has_animation(name):
 		return anim.get_animation(name).length
 	return 1.0
@@ -222,12 +223,10 @@ func wake() -> void:
 	_timer = 0.0
 	if is_boss:
 		_len = 1.6
-		_play("Taunt", 0.2, 1.0, true)
+		_play("Yell", 0.2, 1.0, true)
 		boss_woke.emit()
 		return
-	var a: String = "Skeletons_Awaken_Floor" if start_dormant else "Skeletons_Awaken_Standing"
-	if anim and not anim.has_animation(a):
-		a = "Skeletons_Awaken_Floor"
+	var a: String = "StandUp"
 	_len = _alen(a) / 1.2
 	_play(a, 0.1, 1.2, true)
 	Sfx.play_at("creak", global_position, -4.0)
@@ -264,7 +263,7 @@ func take_hit(dmg: float, attacker: Node3D, poise_dmg: float) -> void:
 		state = S.STAGGER
 		_timer = 0.0
 		_len = cfg["stagger"]
-		_play("Hit_A" if randf() < 0.5 else "Hit_B", 0.05, 1.0, true)
+		_play("Impact", 0.05, 1.0, true)
 		velocity = -forward() * 2.0
 
 func _enter_phase2() -> void:
@@ -274,7 +273,7 @@ func _enter_phase2() -> void:
 	state = S.AWAKEN
 	_timer = 0.0
 	_len = 1.5
-	_play("Taunt_Longer" if anim.has_animation("Taunt_Longer") else "Taunt", 0.1, 1.0, true)
+	_play("Yell", 0.1, 1.0, true)
 	Sfx.play_at("boom", global_position, 4.0)
 	var cam = get_tree().current_scene.get("cam_rig")
 	if cam:
@@ -287,7 +286,7 @@ func _die() -> void:
 	remove_from_group("enemy")
 	_collision.set_deferred("disabled", true)
 	velocity = Vector3.ZERO
-	_play("Death_A" if randf() < 0.5 else "Death_B", 0.05, 1.0, true)
+	_play("Death" if is_boss or randf() < 0.5 else "Death2", 0.05, 1.0, true)
 	GameState.add_souls(cfg["souls"])
 	Sfx.play("coins", -2.0)
 	Models.hit_flash(_mesh_list, 0.0)
@@ -344,7 +343,7 @@ func _strike() -> void:
 		var dmg: float = _atk["dmg"] * (1.15 if phase2 else 1.0)
 		if player.hurt(dmg, global_position):
 			Sfx.play_at("hit_metal", player.global_position, 0.0)
-	if is_boss and _atk["anim"] == "1H_Melee_Attack_Jump_Chop":
+	if is_boss and _atk["anim"] == "BossJump":
 		var cam = get_tree().current_scene.get("cam_rig")
 		if cam:
 			cam.add_shake(0.08)
@@ -420,7 +419,7 @@ func _st_chase(delta: float, player_dead: bool) -> void:
 		if d < want - 2.0:
 			velocity.x = -dir.x * spd
 			velocity.z = -dir.z * spd
-			_play("Walking_Backwards", 0.2)
+			_play("Walk", 0.2)
 		elif d > want + 4.0:
 			velocity.x = dir.x * spd
 			velocity.z = dir.z * spd
@@ -444,7 +443,7 @@ func _st_chase(delta: float, player_dead: bool) -> void:
 		var side: Vector3 = Vector3(-dir.z, 0, dir.x) * _strafe
 		velocity.x = side.x * spd * 0.55
 		velocity.z = side.z * spd * 0.55
-		_play("Running_Strafe_Left" if _strafe > 0 else "Running_Strafe_Right", 0.2)
+		_play("Strafe", 0.2)
 		if randf() < 0.004:
 			_strafe = -_strafe
 	else:

@@ -329,9 +329,9 @@ func _spawn_enemy(type: String, pos: Vector3, yaw: float, dormant: bool = false)
 
 func _spawn_world_entities() -> void:
 	# NPCs
-	_make_npc("maren", "Maren", "res://assets/characters/Rogue_Hooded.glb", Vector3(4.2, 0, 8.4), -PI * 0.6, [])
-	_make_npc("brannoch", "Brannoch", "res://assets/characters/Barbarian.glb", Vector3(8.6, 0, 3.4), -PI * 0.5, ["Mug"])
-	_make_npc("isolde", "Sister Isolde", "res://assets/characters/Mage.glb", Vector3(-7.4, 0, 5.6), PI * 0.6, ["2H_Staff"])
+	_make_npc("maren", "Maren", "mage", Vector3(4.2, 0, 8.4), -PI * 0.6, [])
+	_make_npc("brannoch", "Brannoch", "knight", Vector3(8.6, 0, 3.4), -PI * 0.5, [])
+	_make_npc("isolde", "Sister Isolde", "player", Vector3(-7.4, 0, 5.6), PI * 0.6, [])
 	# village: dormant dead on the outskirts
 	_spawn_enemy("minion", Vector3(-9.5, 0, 12.5), 0.4, true)
 	_spawn_enemy("minion", Vector3(9.5, 0, 12.0), -0.4, true)
@@ -736,11 +736,6 @@ func use_bonfire(it: Node3D) -> void:
 func _open_bonfire_menu() -> void:
 	_open_menu("Bonfire", [
 		{"text": "Level Up", "call": _open_level_menu},
-		{"text": "Switch Weapon  (" + GameState.weapon()["name"] + ")", "call": func():
-			GameState.weapon_idx = (GameState.weapon_idx + 1) % GameState.WEAPONS.size()
-			GameState.stats_changed.emit()
-			_close_menu()
-			_open_bonfire_menu()},
 		{"text": "Quest Log", "call": _open_quest_log},
 		{"text": "Leave", "call": _close_menu},
 	], "Rested. Flasks restored.  Progress saved.")

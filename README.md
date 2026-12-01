@@ -40,3 +40,13 @@ To build locally: install Godot 4.4.1 with Android export templates, set up the 
 - Fonts: **Cinzel** (titles) and **EB Garamond** (body), both SIL Open Font License, see `assets/licenses`.
 
 The repository previously held an old Ultraviolet proxy fork; that code is still in the git history.
+
+## Realistic character set (v2)
+
+Player (Paladin), Hollow Knights, Hollow Skeletons/Stalkers, the Sorcerer and the boss (Warrok) are Mixamo-rigged
+character models; sword-combat, locomotion and boss animations come from Mixamo/Synty-rig clips. They were collected
+from public GitHub repos (Azr1ael/Untitled-SoulsBorne-Game, koenigmm/UnityThirdPersonSandbox, DouglasPotesta/RE6_CombatSystem,
+Ivet1/Souls-like, WSSSDC/DungeonSouls, S-N-D-R/UnityMixamoLibrary) and retargeted onto each skeleton at build time with
+`tools/retarget.gd` (output in `assets/real/lib`). **Mixamo assets are © Adobe and licensed for use in games, not
+redistribution as standalone assets** — replace them before commercial release. Stone surfaces use ambientCG PBR
+textures (CC0) triplanar-mapped over the KayKit dungeon geometry (CC0).

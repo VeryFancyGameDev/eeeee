@@ -12,12 +12,9 @@ const Story = preload("res://scripts/story.gd")
 const SAVE_PATH := "user://ashen_save.json"
 
 const WEAPONS := [
-	{"name": "Hollow Longsword", "node": "1H_Sword", "shield": true, "dmg": 24.0, "stam": 15.0, "reach": 2.3, "poise": 1.0,
-	 "light": ["1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Chop"],
-	 "heavy": "1H_Melee_Attack_Stab", "heavy_mult": 1.9, "speed": 1.25},
-	{"name": "Ashen Greatsword", "node": "2H_Sword", "shield": false, "dmg": 40.0, "stam": 24.0, "reach": 2.9, "poise": 2.0,
-	 "light": ["2H_Melee_Attack_Slice", "2H_Melee_Attack_Chop"],
-	 "heavy": "2H_Melee_Attack_Spin", "heavy_mult": 1.7, "speed": 1.05},
+	{"name": "Hollow Longsword", "node": "", "shield": true, "dmg": 28.0, "stam": 16.0, "reach": 2.4, "poise": 1.2,
+	 "light": ["Slash", "Backslash", "Attack"],
+	 "heavy": "Heavy", "heavy_mult": 1.9, "speed": 1.2},
 ]
 
 var souls: int = 0
@@ -243,7 +240,7 @@ func load_game() -> bool:
 	estus_max = int(data.get("estus_max", 3))
 	estus = estus_max
 	weapon_level = int(data.get("weapon_level", 0))
-	weapon_idx = int(data.get("weapon_idx", 0))
+	weapon_idx = clampi(int(data.get("weapon_idx", 0)), 0, WEAPONS.size() - 1)
 	bonfire = str(data.get("bonfire", "village"))
 	flags = data.get("flags", {})
 	var q: Dictionary = data.get("quests", {})

@@ -13,8 +13,7 @@ enum S { FREE, ATTACK, ROLL, STAGGER, USE, DEAD, BUSY }
 const RUN_SPEED := 5.4
 const WALK_SPEED := 2.2
 const GRAVITY := 28.0
-const LOOPS := ["Idle", "2H_Melee_Idle", "Walking_A", "Walking_B", "Running_A", "Running_B", "Walking_Backwards",
-	"Running_Strafe_Left", "Running_Strafe_Right", "Blocking", "Sit_Floor_Idle", "Unarmed_Idle"]
+const LOOPS := ["Idle", "Walk", "Run", "BlockIdle", "Strafe"]
 
 var state: int = S.FREE
 var hp: float = 100.0
@@ -56,7 +55,7 @@ func _ready() -> void:
 	cs.shape = cap
 	cs.position.y = 0.9
 	add_child(cs)
-	model = Models.load_model("res://assets/characters/Knight.glb")
+	model = Models.real("player")
 	add_child(model)
 	anim = Models.anim_player(model)
 	Models.set_loops(anim, LOOPS)
@@ -89,18 +88,7 @@ func refresh_stats(full: bool) -> void:
 	stamina_changed.emit(stamina, GameState.max_stamina())
 
 func _apply_weapon() -> void:
-	var w: Dictionary = GameState.weapon()
-	for n in ["1H_Sword", "2H_Sword", "1H_Sword_Offhand", "Badge_Shield", "Rectangle_Shield", "Round_Shield", "Spike_Shield"]:
-		var node := model.find_child(n, true, false)
-		if node:
-			node.visible = false
-	var wn := model.find_child(w["node"], true, false)
-	if wn:
-		wn.visible = true
-	if w["shield"]:
-		var sh := model.find_child("Round_Shield", true, false)
-		if sh:
-			sh.visible = true
+	pass  # the Paladin model carries its own sword and shield
 
 # ----------------------------------------------------------------- helpers
 func _play(name: String, blend: float = 0.15, speed: float = 1.0, force: bool = false) -> void:
@@ -269,7 +257,7 @@ func _start_roll() -> void:
 	state = S.ROLL
 	_timer = 0.0
 	_len = 0.62
-	_play("Dodge_Forward", 0.05, _anim_len("Dodge_Forward") / _len, true)
+	_play("Roll", 0.05, _anim_len("Roll") / _len, true)
 	Sfx.play("roll", -2.0)
 	stamina_changed.emit(stamina, GameState.max_stamina())
 
@@ -281,7 +269,7 @@ func _start_item() -> void:
 	_timer = 0.0
 	_len = 1.1
 	_heal_done = false
-	_play("Use_Item", 0.1, _anim_len("Use_Item") / _len, true)
+	_play("Drink", 0.1, _anim_len("Drink") / _len, true)
 
 func hurt(amount: float, from: Vector3, can_block: bool = true) -> bool:
 	if state == S.DEAD or state == S.BUSY:
@@ -332,7 +320,7 @@ func _stagger(t: float) -> void:
 	_timer = 0.0
 	_len = t
 	_combo = 0
-	_play("Hit_A" if randf() < 0.5 else "Hit_B", 0.05, 1.0, true)
+	_play("Impact", 0.05, 1.0, true)
 
 func _die() -> void:
 	state = S.DEAD
@@ -340,7 +328,7 @@ func _die() -> void:
 	lock_target = null
 	lock_marker.visible = false
 	blocking = false
-	_play("Death_A", 0.1, 1.0, true)
+	_play("Death", 0.1, 1.0, true)
 	Sfx.play("death", 2.0)
 	prompt_changed.emit("")
 	hp_changed.emit(0.0, GameState.max_hp())
@@ -430,7 +418,7 @@ func _state_free(delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 		blocking = false
-		_play("Idle" if GameState.weapon()["shield"] else "2H_Melee_Idle", 0.2)
+		_play("Idle", 0.2)
 		return
 	blocking = Input.is_action_pressed("block") and stamina > 0.0
 	if _consume_buffer():
@@ -443,7 +431,7 @@ func _state_free(delta: float) -> void:
 	var target_v: Vector3 = dir.normalized() * speed if mag > 0.05 else Vector3.ZERO
 	velocity.x = move_toward(velocity.x, target_v.x, 40.0 * delta)
 	velocity.z = move_toward(velocity.z, target_v.z, 40.0 * delta)
-	var idle_name: String = "Idle" if GameState.weapon()["shield"] else "2H_Melee_Idle"
+	var idle_name: String = "Idle"
 	if lock_target and is_instance_valid(lock_target):
 		var to: Vector3 = lock_target.global_position - global_position
 		to.y = 0.0
@@ -451,7 +439,7 @@ func _state_free(delta: float) -> void:
 	elif mag > 0.05:
 		_face(dir, delta)
 	if blocking:
-		_play("Blocking", 0.1)
+		_play("BlockIdle", 0.1)
 	elif mag > 0.05:
 		if lock_target:
 			var rel: Vector3 = dir.normalized()
@@ -459,15 +447,15 @@ func _state_free(delta: float) -> void:
 			var fwd_dot: float = f.dot(rel)
 			var side: float = f.cross(rel).y
 			if fwd_dot > 0.5:
-				_play("Running_A" if speed > 3.0 else "Walking_A", 0.15)
+				_play("Run" if speed > 3.0 else "Walk", 0.15)
 			elif fwd_dot < -0.5:
-				_play("Walking_Backwards", 0.15)
+				_play("Walk", 0.15)
 			elif side > 0:
-				_play("Running_Strafe_Left", 0.15)
+				_play("Strafe", 0.15)
 			else:
-				_play("Running_Strafe_Right", 0.15)
+				_play("Strafe", 0.15)
 		else:
-			_play("Running_A" if speed > 3.0 else "Walking_A", 0.15)
+			_play("Run" if speed > 3.0 else "Walk", 0.15)
 		_step_t -= delta
 		if _step_t <= 0.0:
 			_step_t = 0.36 if speed > 3.0 else 0.55

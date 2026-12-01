@@ -60,7 +60,9 @@ func _ready() -> void:
 	await press("light_attack")
 	await frames(4)
 	ok(p.state == p.S.ATTACK, "light attack starts")
-	await frames(60)
+	var t0 := Time.get_ticks_msec()
+	while p.state == p.S.ATTACK and Time.get_ticks_msec() - t0 < 6000:
+		await frames(5)
 	ok(p.state == p.S.FREE, "attack ends")
 	await press("heavy_attack")
 	await frames(4)

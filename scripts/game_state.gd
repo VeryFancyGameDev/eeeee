@@ -14,7 +14,7 @@ const SAVE_PATH := "user://ashen_save.json"
 const WEAPONS := [
 	{"name": "Hollow Longsword", "node": "", "shield": true, "dmg": 28.0, "stam": 16.0, "reach": 2.4, "poise": 1.2,
 	 "light": ["Slash", "Backslash", "Attack"],
-	 "heavy": "Heavy", "heavy_mult": 1.9, "speed": 1.2},
+	 "heavy": "Heavy", "heavy_mult": 1.9, "speed": 1.4},
 ]
 
 var souls: int = 0
